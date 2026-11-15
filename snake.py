@@ -39,17 +39,37 @@ def show_menu(screen: curses.window) -> bool:
     screen.clear()
     height, width = screen.getmaxyx()
     title = "TERMINAL SNAKE"
-    options = "[S] Start Game    [Q] Quit"
+    options = ("Start Game", "Quit")
+    selected = 0
     screen.addstr(max(1, height // 2 - 2), max(0, (width - len(title)) // 2), title,
                   curses.A_BOLD)
-    screen.addstr(max(1, height // 2), max(0, (width - len(options)) // 2), options)
-    screen.refresh()
 
     while True:
+        for index, option in enumerate(options):
+            label = f"[{option[0]}]" if index == selected else f" {option} "
+            attribute = curses.A_REVERSE if index == selected else curses.A_NORMAL
+            screen.addstr(
+                height // 2 + index,
+                max(0, (width - len(label)) // 2),
+                label,
+                attribute,
+            )
+        screen.addstr(
+            min(height - 1, height // 2 + len(options) + 2),
+            max(0, (width - 21) // 2),
+            "Arrows + Enter | S/Q",
+        )
+        screen.refresh()
         key = screen.getch()
-        if key in (ord("s"), ord("S"), curses.KEY_ENTER, 10, 13):
+        if key == curses.KEY_UP:
+            selected = (selected - 1) % len(options)
+        elif key == curses.KEY_DOWN:
+            selected = (selected + 1) % len(options)
+        elif key in (curses.KEY_ENTER, 10, 13):
+            return selected == 0
+        elif key in (ord("s"), ord("S")):
             return True
-        if key in (ord("q"), ord("Q"), 27):
+        elif key in (ord("q"), ord("Q"), 27):
             return False
 
 
