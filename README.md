@@ -26,10 +26,5 @@ losing, press **R** to restart.
 
 ## Run in a browser
 
-Open `index.html` directly in a browser, or start a local web server:
-
-```bash
-python3 -m http.server
-```
-
-Then visit <http://localhost:8000>. Use **arrow keys** or **WASD** to move.
+Visit the Web version repository to find out how:
+https://github.com/dingdong345/terminal-snake-web
