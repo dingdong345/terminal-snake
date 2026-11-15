@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Terminal Snake</title>
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body>
+    <main class="game-shell">
+      <h1>Snake</h1>
+      <div class="scoreboard">
+        <span id="score">Score: 0</span>
+        <span id="bonus-timer"></span>
+      </div>
+      <canvas id="game" width="600" height="600" aria-label="Snake game"></canvas>
+      <section id="menu" class="overlay">
+        <h2>TERMINAL SNAKE</h2>
+        <button id="start-button" autofocus>Start Game</button>
+        <button id="quit-button">Quit</button>
+        <p>Use Up/Down + Enter, or E to start</p>
+      </section>
+      <section id="game-over" class="overlay hidden">
+        <h2>Game Over</h2>
+        <p id="final-score"></p>
+        <button id="restart-button">Restart</button>
+        <button id="menu-button">Menu</button>
+        <p>Press R to restart, M for menu, or Q to quit</p>
+      </section>
+      <p class="help">Move with WASD or the arrow keys. Collect apples to grow.</p>
+    </main>
+    <script src="game.js"></script>
+  </body>
+</html>
