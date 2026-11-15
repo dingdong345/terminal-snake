@@ -57,7 +57,7 @@ def show_menu(screen: curses.window) -> bool:
         screen.addstr(
             min(height - 1, height // 2 + len(options) + 2),
             max(0, (width - 21) // 2),
-            "Arrows + Enter | S/Q",
+            "Arrows + Enter | E/Q",
         )
         screen.refresh()
         key = screen.getch()
@@ -67,7 +67,7 @@ def show_menu(screen: curses.window) -> bool:
             selected = (selected + 1) % len(options)
         elif key in (curses.KEY_ENTER, 10, 13):
             return selected == 0
-        elif key in (ord("s"), ord("S")):
+        elif key in (ord("e"), ord("E")):
             return True
         elif key in (ord("q"), ord("Q"), 27):
             return False
