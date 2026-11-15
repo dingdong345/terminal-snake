@@ -34,7 +34,26 @@ def draw_border(screen: curses.window, height: int, width: int) -> None:
     screen.border()
 
 
-def play(screen: curses.window) -> None:
+def show_menu(screen: curses.window) -> bool:
+    screen.nodelay(False)
+    screen.clear()
+    height, width = screen.getmaxyx()
+    title = "TERMINAL SNAKE"
+    options = "[S] Start Game    [Q] Quit"
+    screen.addstr(max(1, height // 2 - 2), max(0, (width - len(title)) // 2), title,
+                  curses.A_BOLD)
+    screen.addstr(max(1, height // 2), max(0, (width - len(options)) // 2), options)
+    screen.refresh()
+
+    while True:
+        key = screen.getch()
+        if key in (ord("s"), ord("S"), curses.KEY_ENTER, 10, 13):
+            return True
+        if key in (ord("q"), ord("Q"), 27):
+            return False
+
+
+def play(screen: curses.window) -> str:
     curses.curs_set(0)
     screen.nodelay(True)
     screen.keypad(True)
@@ -45,7 +64,7 @@ def play(screen: curses.window) -> None:
         screen.clear()
         screen.addstr(0, 0, "Terminal too small. Please resize it to at least 30x12.")
         screen.getch()
-        return
+        return "quit"
 
     snake = [
         (height // 2, width // 2),
@@ -95,20 +114,22 @@ def play(screen: curses.window) -> None:
         curses.doupdate()
 
         if game_over:
-            message = f"Game over! Score: {score} — press R to restart or Q to quit"
+            message = f"Game over! Score: {score} — R: restart, M: menu, Q: quit"
             screen.nodelay(False)
             screen.addstr(height // 2, max(1, (width - len(message)) // 2), message)
             screen.refresh()
             key = screen.getch()
             if key in (ord("r"), ord("R")):
                 return play(screen)
+            if key in (ord("m"), ord("M")):
+                return "menu"
             if key in (ord("q"), ord("Q"), 27):
-                return
+                return "quit"
             continue
 
         key = screen.getch()
         if key in (ord("q"), ord("Q"), 27):
-            return
+            return "quit"
         if key in key_directions:
             new_direction = key_directions[key]
             if new_direction != (-direction[0], -direction[1]):
@@ -145,15 +166,17 @@ def play(screen: curses.window) -> None:
 
 
 def main() -> None:
-    curses.wrapper(
-        lambda screen: (
-            curses.start_color(),
-            curses.init_pair(1, curses.COLOR_GREEN, curses.COLOR_BLACK),
-            curses.init_pair(2, curses.COLOR_RED, curses.COLOR_BLACK),
-            curses.init_pair(3, curses.COLOR_BLUE, curses.COLOR_BLACK),
-            play(screen),
-        )[-1]
-    )
+    def run(screen: curses.window) -> None:
+        curses.start_color()
+        curses.init_pair(1, curses.COLOR_GREEN, curses.COLOR_BLACK)
+        curses.init_pair(2, curses.COLOR_RED, curses.COLOR_BLACK)
+        curses.init_pair(3, curses.COLOR_BLUE, curses.COLOR_BLACK)
+
+        while show_menu(screen):
+            if play(screen) == "quit":
+                break
+
+    curses.wrapper(run)
 
 
 if __name__ == "__main__":
