@@ -156,10 +156,12 @@ def play(screen: curses.window) -> str:
                 direction = new_direction
 
         head_row, head_column = snake[0]
-        new_head = (head_row + direction[0], head_column + direction[1])
-        hits_wall = not (1 <= new_head[0] < height - 1 and 1 <= new_head[1] < width - 1)
+        new_head = (
+            (head_row - 1 + direction[0]) % (height - 2) + 1,
+            (head_column - 1 + direction[1]) % (width - 2) + 1,
+        )
         hits_self = new_head in snake[:-1]
-        if hits_wall or hits_self:
+        if hits_self:
             game_over = True
             continue
 
