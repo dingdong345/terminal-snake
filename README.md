@@ -1,5 +1,18 @@
 # Terminal Snake
 
+## Installation
+
+Clone the repository and enter its directory:
+
+```bash
+git clone https://github.com/dingdong345/terminal-snake.git
+cd terminal-snake
+```
+
+Python 3 is required. No extra packages need to be installed.
+
+## Run
+
 Run the game with:
 
 ```bash
