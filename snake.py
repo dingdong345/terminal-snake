@@ -10,24 +10,30 @@ from typing import List, Tuple
 Point = Tuple[int, int]
 
 
-def place_apple(snake: List[Point], height: int, width: int) -> Point:
+def place_apples(snake: List[Point], height: int, width: int) -> List[Point]:
     available = [
         (row, column)
         for row in range(1, height - 1)
         for column in range(1, width - 1)
         if (row, column) not in snake
     ]
-    return random.choice(available) if available else snake[0]
+    return random.sample(available, min(8, len(available)))
 
 
-def place_bonus(snake: List[Point], apple: Point, height: int, width: int) -> Point:
+def place_apple(snake: List[Point], height: int, width: int) -> Point:
+    return place_apples(snake, height, width)[0]
+
+
+def place_bonus(
+    snake: List[Point], apples: List[Point], height: int, width: int
+) -> Point:
     available = [
         (row, column)
         for row in range(1, height - 1)
         for column in range(1, width - 1)
-        if (row, column) not in snake and (row, column) != apple
+        if (row, column) not in snake and (row, column) not in apples
     ]
-    return random.choice(available) if available else apple
+    return random.choice(available) if available else snake[0]
 
 
 def draw_border(screen: curses.window, height: int, width: int) -> None:
@@ -46,7 +52,7 @@ def show_menu(screen: curses.window) -> bool:
 
     while True:
         for index, option in enumerate(options):
-            label = f"[{option[0]}]" if index == selected else f" {option} "
+            label = f"[{option}]" if index == selected else f" {option} "
             attribute = curses.A_REVERSE if index == selected else curses.A_NORMAL
             screen.addstr(
                 height // 2 + index,
@@ -73,7 +79,44 @@ def show_menu(screen: curses.window) -> bool:
             return False
 
 
-def play(screen: curses.window) -> str:
+def choose_mode(screen: curses.window) -> str | None:
+    screen.nodelay(False)
+    screen.clear()
+    height, width = screen.getmaxyx()
+    title = "CHOOSE GAME MODE"
+    options = ("Batch Collect", "Classic")
+    selected = 0
+    screen.addstr(max(1, height // 2 - 2), max(0, (width - len(title)) // 2), title,
+                  curses.A_BOLD)
+
+    while True:
+        for index, option in enumerate(options):
+            label = f"[{option}]" if index == selected else f" {option} "
+            attribute = curses.A_REVERSE if index == selected else curses.A_NORMAL
+            screen.addstr(
+                height // 2 + index,
+                max(0, (width - len(label)) // 2),
+                label,
+                attribute,
+            )
+        screen.addstr(
+            min(height - 1, height // 2 + len(options) + 2),
+            max(0, (width - 21) // 2),
+            "Arrows + Enter | Q",
+        )
+        screen.refresh()
+        key = screen.getch()
+        if key == curses.KEY_UP:
+            selected = (selected - 1) % len(options)
+        elif key == curses.KEY_DOWN:
+            selected = (selected + 1) % len(options)
+        elif key in (curses.KEY_ENTER, 10, 13):
+            return "batch" if selected == 0 else "classic"
+        elif key in (ord("q"), ord("Q"), 27):
+            return None
+
+
+def play(screen: curses.window, mode: str) -> str:
     curses.curs_set(0)
     screen.nodelay(True)
     screen.keypad(True)
@@ -92,9 +135,14 @@ def play(screen: curses.window) -> str:
         (height // 2, width // 2 - 2),
     ]
     direction = (0, 1)
-    apple = place_apple(snake, height, width)
+    apples = (
+        place_apples(snake, height, width)
+        if mode == "batch"
+        else [place_apple(snake, height, width)]
+    )
     bonus = None
     bonus_expires_at = 0.0
+    completed_apple_rounds = 0
     next_bonus_score = 10
     score = 0
     game_over = False
@@ -122,7 +170,8 @@ def play(screen: curses.window) -> str:
             screen.addstr(row, 1, " " * (width - 2))
         screen.addstr(0, 1, " " * (width - 2))
         screen.addstr(0, 2, f" Score: {score} ")
-        screen.addch(apple[0], apple[1], "A", curses.color_pair(2) | curses.A_BOLD)
+        for apple in apples:
+            screen.addch(apple[0], apple[1], "A", curses.color_pair(2) | curses.A_BOLD)
         if bonus is not None:
             seconds_left = max(0, int(bonus_expires_at - now + 0.999))
             screen.addstr(0, 14, f" Blue bonus: {seconds_left}s ")
@@ -140,7 +189,7 @@ def play(screen: curses.window) -> str:
             screen.refresh()
             key = screen.getch()
             if key in (ord("r"), ord("R")):
-                return play(screen)
+                return play(screen, mode)
             if key in (ord("m"), ord("M")):
                 return "menu"
             if key in (ord("q"), ord("Q"), 27):
@@ -150,6 +199,8 @@ def play(screen: curses.window) -> str:
         key = screen.getch()
         if key in (ord("q"), ord("Q"), 27):
             return "quit"
+        if key in (ord("m"), ord("M")):
+            return "menu"
         if key in key_directions:
             new_direction = key_directions[key]
             if new_direction != (-direction[0], -direction[1]):
@@ -171,16 +222,25 @@ def play(screen: curses.window) -> str:
             bonus = None
             bonus_expires_at = 0.0
             snake.pop()
-        elif new_head == apple:
+        elif new_head in apples:
             score += 1
-            apple = place_apple(snake, height, width)
+            apples.remove(new_head)
+            if mode == "classic":
+                apples = [place_apple(snake, height, width)]
+            elif not apples:
+                completed_apple_rounds += 1
+                apples = place_apples(snake, height, width)
         else:
             snake.pop()
 
-        if bonus is None and score >= next_bonus_score:
-            bonus = place_bonus(snake, apple, height, width)
+        if mode == "classic" and bonus is None and score >= next_bonus_score:
+            bonus = place_bonus(snake, apples, height, width)
             bonus_expires_at = time.monotonic() + 15
             next_bonus_score += 10
+        elif mode == "batch" and bonus is None and completed_apple_rounds >= 4:
+            bonus = place_bonus(snake, apples, height, width)
+            bonus_expires_at = time.monotonic() + 15
+            completed_apple_rounds = 0
 
         # Terminal cells are taller than they are wide, so vertical movement
         # appears faster unless it uses a slightly longer delay.
@@ -195,7 +255,10 @@ def main() -> None:
         curses.init_pair(3, curses.COLOR_BLUE, curses.COLOR_BLACK)
 
         while show_menu(screen):
-            if play(screen) == "quit":
+            mode = choose_mode(screen)
+            if mode is None:
+                continue
+            if play(screen, mode) == "quit":
                 break
 
     curses.wrapper(run)
