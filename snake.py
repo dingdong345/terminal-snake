@@ -143,6 +143,7 @@ def play(screen: curses.window, mode: str) -> str:
     bonus = None
     bonus_expires_at = 0.0
     completed_apple_rounds = 0
+    completed_batches = 0
     next_bonus_score = 10
     score = 0
     game_over = False
@@ -169,12 +170,16 @@ def play(screen: curses.window, mode: str) -> str:
         for row in range(1, height - 1):
             screen.addstr(row, 1, " " * (width - 2))
         screen.addstr(0, 1, " " * (width - 2))
-        screen.addstr(0, 2, f" Score: {score} ")
+        status = f" Score: {score} "
+        if mode == "batch":
+            status += f"Batches: {completed_batches} "
+        if bonus is not None:
+            seconds_left = max(0, int(bonus_expires_at - now + 0.999))
+            status += f"Blue bonus: {seconds_left}s "
+        screen.addnstr(0, 2, status, max(0, width - 3))
         for apple in apples:
             screen.addch(apple[0], apple[1], "A", curses.color_pair(2) | curses.A_BOLD)
         if bonus is not None:
-            seconds_left = max(0, int(bonus_expires_at - now + 0.999))
-            screen.addstr(0, 14, f" Blue bonus: {seconds_left}s ")
             screen.addch(bonus[0], bonus[1], "O", curses.color_pair(3) | curses.A_BOLD)
         screen.addch(snake[0][0], snake[0][1], "@", curses.color_pair(1) | curses.A_BOLD)
         for row, column in snake[1:]:
@@ -229,6 +234,7 @@ def play(screen: curses.window, mode: str) -> str:
                 apples = [place_apple(snake, height, width)]
             elif not apples:
                 completed_apple_rounds += 1
+                completed_batches += 1
                 apples = place_apples(snake, height, width)
         else:
             snake.pop()

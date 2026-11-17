@@ -20,8 +20,9 @@ python3 snake.py
 ```
 
 Use **arrow keys** or **WASD** to move. Choose **Batch Collect** for 8 apples
-at a time; collecting all 8 starts the next round, and after 4 completed rounds
-a larger blue bonus ball appears for 15 seconds. Choose **Classic** for one
+at a time; collecting all 8 starts the next batch, and the HUD shows how many
+batches you have completed. After 4 completed batches, a larger blue bonus ball
+appears for 15 seconds. Choose **Classic** for one
 apple at a time; every 10 points it creates a bonus. Both bonuses are worth 5 points. Press **M** during a game to return to the
 main menu, or **Q**/**Esc** to quit. After losing, press **R** to restart.
 
